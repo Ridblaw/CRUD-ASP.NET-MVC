@@ -1,0 +1,215 @@
+﻿
+@{
+    ViewBag.Title = "Index";
+}
+
+<div class="card">
+    <h5 class="card-header">Compras</h5>
+    <div class="card-body">
+
+        <table class="table" id="tablaprincipal">
+            <thead>
+                <tr>
+                    <th scope="col">id</th>
+                    <th scope="col">Descripcion</th>
+                    <th scope="col">Precio</th>
+                    <th scope="col">Opcion</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<button type="button" class="btn btn-success" onclick="AbrirModalCrearCompras()">Crear Compras</button>
+
+<!-- Modal Crear-->
+<div class="modal fade" id="C_Modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="exampleModalLabel">Modal Crear</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="recipient-name" class="col-form-label">Descripcion:</label>
+                    <input type="text" class="form-control" id="C_Descripcion">
+                </div>
+                <div class="mb-3">
+                    <label for="recipient-name" class="col-form-label">Precio:</label>
+                    <input type="text" class="form-control" id="C_Precio">
+                </div>
+                <div class="mb-3">
+                    <label for="recipient-name" class="col-form-label">Fecha:</label>
+                    <input type="text" class="form-control" id="C_Fecha">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="CrearCompras()" >Crear</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal Editar-->
+<div class="modal fade" id="E_Modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="exampleModalLabel">Modal Editar</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="recipient-name" class="col-form-label">Descripcion:</label>
+                    <input type="text" class="form-control" id="E_Descripcion">
+                    <input type="text" class="form-control" id="E_IIDD">
+                </div>
+                <div class="mb-3">
+                    <label for="recipient-name" class="col-form-label">Precio:</label>
+                    <input type="text" class="form-control" id="E_Precio">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="EditarCompras()">Editar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $("#tablaprincipal").DataTable();
+        Listar();
+    });
+
+    function AbrirModalCrearCompras() {
+        $("#C_Modal").modal('show');
+    }
+     
+    function CrearCompras() {
+
+        var dattos = {
+            l_DesCompras: $("#C_Descripcion").val(),
+            n_Precio: $("#C_Precio").val(),
+            l_fecha: $("#C_Fecha").val()
+        }
+         
+        $.ajax({
+            type: "POST",
+            url: "Guardar",
+            data: JSON.stringify(dattos),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (msf) { 
+                if (msf.resultado) {
+                    $("#C_Modal").modal('hide');
+                    Listar(); 
+                }
+            }
+        });
+    }
+
+
+    function Listar() {
+        $.ajax({
+            type: "POST",
+            url: "Listar",
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (msf) {
+
+                $("#tablaprincipal").DataTable({
+                    data: msf[0],
+                    destroy: true,
+                    columns: [
+                        { 'data': 'id_Compras' },
+                        { 'data': 'l_DesCompras' },
+                        { 'data': 'n_Precio' },
+                        {
+                            'data': 'id_Compras', 'render': function (data) {
+                                return "<button type='button' class='btn btn-primary' onclick='AbrirModalEditarCompras(" + data + ")' >Editar</button>" +
+                                    "<button type='button' class='btn btn-danger' onclick='EliminarCompra(" + data + ")' >Eliminar</button>"
+                            }
+                        },
+                    ]
+                });
+            }
+
+        });
+    }
+
+    function AbrirModalEditarCompras(IDD) {
+
+        var dattos = {
+            id_Compras: IDD
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "Selecionar",
+            data: JSON.stringify(dattos),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (msf) {
+                $("#E_Modal").modal('show');
+                $("#E_Descripcion").val(msf[0].l_DesCompras);
+                $("#E_Precio").val(msf[0].n_Precio);
+                $("#E_IIDD").val(msf[0].id_Compras);
+            }
+        });
+    }
+
+    function EditarCompras() {
+
+        var dattos = {
+            l_DesCompras: $("#E_Descripcion").val(),
+            n_Precio: $("#E_Precio").val(),
+            id_Compras: $("#E_IIDD").val()
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "Editar",
+            data: JSON.stringify(dattos),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (msf) {
+                if (msf.resultado) {
+                    $("#E_Modal").modal('hide');
+                    Listar();
+                }
+            }
+        });
+    }
+
+
+
+    function EliminarCompra(IDD) {
+
+        var dattos = { 
+            id_Compras: IDD
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "Eliminar",
+            data: JSON.stringify(dattos),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (msf) {
+                if (msf.resultado) { 
+                    Listar();
+                }
+            }
+        });
+    }
+
+</script>
